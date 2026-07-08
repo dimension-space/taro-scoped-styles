@@ -1,19 +1,113 @@
 /**
- * 转换 SFC template:给所有元素追加 scoped 哈希类名
+ * 转换 SFC template:给原生元素追加 scoped 哈希类名
  *
  * 处理规则:
- *   1. 静态 class="xxx"      → class="xxx {hash}"
- *   2. 动态 :class="..."      → :class="[..., '{hash}']"
- *   3. 同时有 class 和 :class → 两者都处理
- *   4. 无 class 的元素        → 注入 class="{hash}"
- *   5. 自闭合元素(如 <image/>)→ 同样处理
- *   6. <template> 标签(v-if/v-for/v-else 片段)→ 跳过,不注入 class
+ *   1. 只处理原生组件(view/text/image 等),跳过自定义组件
+ *   2. 静态 class="xxx"      → class="xxx {hash}"
+ *   3. 动态 :class="..."      → :class="[..., '{hash}']"
+ *   4. 同时有 class 和 :class → 两者都处理
+ *   5. 无 class 的元素        → 注入 class="{hash}"
+ *   6. 自闭合元素(如 <image/>)→ 同样处理
+ *   7. <template> 标签(v-if/v-for/v-else 片段)→ 跳过,不注入 class
  *      因为 <template> 不渲染真实 DOM,加 class 无意义(与 Vue 官方 scoped 行为一致)
+ *   8. 自定义组件跳过处理,避免 Vue 警告"Extraneous non-props attributes"
+ *      自定义组件渲染 fragment 时,class 无法自动继承,需要组件内部处理
  *
  * @param template     template 块的内部 HTML 内容(不含 <template> 外壳)
  * @param scopedClass  哈希类名,如 '_trgc18q'
  * @returns            转换后的 template 内容
  */
+
+/**
+ * 小程序原生组件白名单
+ * 来源:微信小程序官方文档 https://developers.weixin.qq.com/miniprogram/dev/component/
+ * 注意:Taro 规范要求组件名全部小写,使用 kebab-case
+ */
+const NATIVE_COMPONENTS = new Set([
+  // 视图容器
+  "view", "scroll-view", "swiper", "swiper-item", "movable-area", "movable-view",
+  "cover-view", "cover-image",
+
+  // 基础内容
+  "text", "image", "icon", "progress", "rich-text",
+
+  // 表单组件
+  "button", "checkbox", "checkbox-group", "editor", "form", "input", "label",
+  "picker", "picker-view", "picker-view-column", "radio", "radio-group",
+  "slider", "switch", "textarea",
+
+  // 导航
+  "navigator", "functional-page-navigator",
+
+  // 媒体组件
+  "audio", "camera", "image", "live-player", "live-pusher", "video", "voip-room",
+
+  // 地图
+  "map",
+
+  // 画布
+  "canvas",
+
+  // 开放能力
+  "ad", "official-account", "open-data", "web-view",
+
+  // 原生组件增强
+  "page-container", "root-portal",
+
+  // Taro 扩展组件
+  "grid-view", "list-view", "sticky-header", "sticky-section"
+]);
+
+/**
+ * HTML 常用标签白名单
+ * Taro 3.3+ 支持 H5 标签 https://docs.taro.zone/en/docs/use-h5
+ */
+const HTML_TAGS = new Set([
+  // 常用容器
+  "div", "span", "p", "h1", "h2", "h3", "h4", "h5", "h6",
+  "header", "footer", "section", "article", "nav", "aside",
+  "main", "figure", "figcaption",
+
+  // 文本相关
+  "blockquote", "pre", "code", "strong", "em", "b", "i", "u", "s", "sub", "sup",
+  "br", "hr", "abbr", "cite", "dfn", "kbd", "mark", "q", "small", "time", "var",
+
+  // 列表
+  "ul", "ol", "li", "dl", "dt", "dd",
+
+  // 表格
+  "table", "caption", "thead", "tbody", "tfoot", "tr", "th", "td", "colgroup", "col",
+
+  // 表单
+  "form", "input", "textarea", "select", "option", "optgroup", "button",
+  "label", "fieldset", "legend", "datalist", "output", "progress", "meter",
+
+  // 嵌入内容
+  "img", "audio", "video", "source", "track", "canvas", "iframe", "object",
+  "embed", "param", "picture", "portal",
+
+  // 其他
+  "a", "address", "details", "summary", "dialog", "menu", "menuitem",
+  "noscript", "template", "slot", "area", "map"
+]);
+
+/**
+ * 判断是否是原生组件或 HTML 标签
+ * @param tagName 标签名(已转换为小写)
+ * @returns true 表示是原生组件,false 表示是自定义组件
+ */
+function isNativeComponent(tagName: string): boolean {
+  const lowerTagName = tagName.toLowerCase();
+
+  // template 标签特殊处理:不渲染真实 DOM,但也算原生标签
+  if (lowerTagName === "template") {
+    return true;
+  }
+
+  // 检查是否在白名单中
+  return NATIVE_COMPONENTS.has(lowerTagName) || HTML_TAGS.has(lowerTagName);
+}
+
 export function transformTemplate(template: string, scopedClass: string): string {
   let result = template;
 
@@ -31,6 +125,12 @@ export function transformTemplate(template: string, scopedClass: string): string
       // <template> 标签(v-if/v-for/v-else 片段)不渲染真实 DOM,跳过
       // 与 Vue 官方 scoped 实现一致:不给 <template> 添加 data-v-xxx
       if (tagName === "template") {
+        return fullMatch;
+      }
+
+      // 自定义组件跳过处理,避免 Vue 警告"Extraneous non-props attributes"
+      // 自定义组件渲染 fragment 时,class 无法自动继承,需要组件内部处理
+      if (!isNativeComponent(tagName)) {
         return fullMatch;
       }
 
@@ -68,7 +168,9 @@ function processAttributes(attrs: string, scopedClass: string): AttrProcessResul
   let result = attrs;
 
   // 处理静态 class="xxx" 或 class='xxx'
-  const staticClassRegex = /\bclass\s*=\s*(["'])([\s\S]*?)\1/;
+  // 关键修复:使用 (?<![:-]) 接在 class 前,确保不匹配 :class 或 v-bind:class
+  // 之前 bug:\bclass 会匹配到 :class 中的 class 部分,导致重复处理
+  const staticClassRegex = /(?<![:-])class\s*=\s*(["'])([\s\S]*?)\1/;
   const staticMatch = result.match(staticClassRegex);
   if (staticMatch) {
     hasClass = true;

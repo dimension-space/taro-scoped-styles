@@ -44,9 +44,34 @@ const config = {
 
 ## 兼容性
 
-- Taro 3.x 及以上(包括 4.x)
-- Vue 3(推荐)/ Vue 2
-- 所有 Taro 支持的小程序平台
+- ✅ **完美支持 Taro 3.x 和 Taro 4.x**
+- ✅ Vue 3(推荐)/ Vue 2
+- ✅ 所有 Taro 支持的小程序平台
+
+### 平台识别机制
+
+插件会自动检测编译平台,并仅在以下小程序平台启用:
+
+- 微信小程序 (weapp)
+- 支付宝小程序 (alipay)
+- 字节跳动小程序 (tt)
+- 百度小程序 (swan)
+- QQ 小程序 (qq)
+- 京东小程序 (jd)
+
+H5 / React Native / Harmony 等平台原生支持 scoped,插件会自动跳过处理。
+
+### Taro 版本兼容
+
+插件内部实现了智能平台识别机制:
+
+```typescript
+// Taro 3.x: ctx.runOpts.platform
+// Taro 4.x: ctx.runOpts.options.platform
+const platform = ctx.runOpts?.options?.platform || ctx.runOpts?.platform || process.env.TARO_ENV;
+```
+
+无论你使用 Taro 3.x 还是 Taro 4.x,插件都能正确识别编译平台。
 
 ## 许可证
 

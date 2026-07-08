@@ -85,7 +85,7 @@ export default function loader(this: any, source: string): void {
     return;
   }
 
-  // 根据文件路径生成 scopeId(模拟 vue-loader 的 data-v-xxx 生成方式)
+  // 根据文件路径生成 scopeId
   const scopeId = generateScopeId(this.resourcePath);
 
   transformSfc(source, scopeId)

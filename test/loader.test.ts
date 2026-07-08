@@ -95,7 +95,8 @@ describe("transformSfc", () => {
 
     // 外层 <template> 只能出现 1 次(不含 v-if/v-else 的内层)
     const outerTemplateCount = (result.match(/<template>\n/g) || []).length;
-    const outerTemplateCloseCount = (result.match(/<\/template>\n\n<script/g) || []).length;
+    // 兼容 Windows(\r\n\r\n) 和 Unix(\n\n) 换行符
+    const outerTemplateCloseCount = (result.match(/<\/template>\s+<script/g) || []).length;
     expect(outerTemplateCount).toBe(1);
     expect(outerTemplateCloseCount).toBe(1);
 

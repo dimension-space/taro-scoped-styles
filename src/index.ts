@@ -30,25 +30,25 @@ const MINI_PROGRAM_PLATFORMS = [
  *      注册一个独立的 enforce: 'pre' rule,在 vue-loader 之前处理 .vue 文件,
  *      把 scoped 样式机制改写为类名选择器机制
  *
+ * 兼容性:
+ *   - 支持 Taro 3.x: ctx.runOpts.platform 直接获取平台
+ *   - 支持 Taro 4.x: ctx.runOpts.options.platform 获取平台
+ *
  * @param ctx Taro 插件上下文,提供 runOpts、modifyWebpackChain 等
  * @param options 用户传入的插件配置(预留,目前未使用)
  */
 export default (ctx: any, options: any = {}) => {
-  const platform = ctx.runOpts?.platform || "";
+  // 兼容 Taro 3.x 和 Taro 4.x 的平台获取方式
+  const platform = getPlatform(ctx);
 
   // 非小程序平台不注册 loader,保留原生 scoped 行为
-  // 这样 H5/RN 等平台完全不受影响
   if (!MINI_PROGRAM_PLATFORMS.includes(platform)) {
     return;
   }
 
   ctx.modifyWebpackChain(({ chain }: { chain: any }) => {
-    // loader.js 的绝对路径(编译后位于 dist/loader.js)
     const loaderPath = path.resolve(__dirname, "loader.js");
 
-    // 不查找/修改现有的 vue rule(不同 Taro 版本命名不同,直接操作易产生空 rule 导致报错)
-    // 而是注册一个独立的、名为 taro-scoped-styles 的 pre rule
-    // enforce: 'pre' 确保它在所有正常 loader(包括 vue-loader)之前执行
     chain.module
       .rule("taro-scoped-styles")
       .test(/\.vue$/)
@@ -58,3 +58,30 @@ export default (ctx: any, options: any = {}) => {
       .options(options);
   });
 };
+
+/**
+ * 从 ctx.runOpts 中获取平台信息
+ * 兼容 Taro 3.x 和 Taro 4.x
+ *
+ * Taro 3.x 结构: { platform: 'weapp', ... }
+ * Taro 4.x 结构: { _: ['build'], options: { platform: 'weapp', ... } }
+ *
+ * @param ctx Taro 插件上下文
+ * @returns 平台名称,如 'weapp', 'alipay', 'h5' 等
+ */
+function getPlatform(ctx: any): string {
+  const runOpts = ctx.runOpts || {};
+
+  // Taro 4.x: options.platform
+  if (runOpts.options?.platform) {
+    return runOpts.options.platform;
+  }
+
+  // Taro 3.x: platform
+  if (runOpts.platform) {
+    return runOpts.platform;
+  }
+
+  // 兜底:尝试从环境变量获取
+  return process.env.TARO_ENV || process.env.TARO_PLATFORM || "";
+}

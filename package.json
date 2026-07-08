@@ -1,6 +1,6 @@
 {
   "name": "taro-scoped-styles",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "description": "Taro 插件:让 Vue SFC scoped 样式在所有小程序平台生效",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

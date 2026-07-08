@@ -44,9 +44,34 @@ const config = {
 
 ## Compatibility
 
-- Taro 3. x and above (including 4. x)
-- Vue 3 (recommended)/Vue 2
-- All Taro supported mini program platforms
+- ✅ **Perfectly supports Taro 3.x and Taro 4.x**
+- ✅ Vue 3 (recommended) / Vue 2
+- ✅ All Taro-supported mini-program platforms
+
+### Platform Detection
+
+The plugin automatically detects the compilation platform and only activates on the following mini-program platforms:
+
+- WeChat Mini Program (weapp)
+- Alipay Mini Program (alipay)
+- ByteDance Mini Program (tt)
+- Baidu Mini Program (swan)
+- QQ Mini Program (qq)
+- JD Mini Program (jd)
+
+H5 / React Native / Harmony and other platforms natively support scoped, so the plugin automatically skips processing.
+
+### Taro Version Compatibility
+
+The plugin implements intelligent platform detection:
+
+```typescript
+// Taro 3.x: ctx.runOpts.platform
+// Taro 4.x: ctx.runOpts.options.platform
+const platform = ctx.runOpts?.options?.platform || ctx.runOpts?.platform || process.env.TARO_ENV;
+```
+
+Whether you're using Taro 3.x or Taro 4.x, the plugin correctly identifies the compilation platform.
 
 ## License
 
