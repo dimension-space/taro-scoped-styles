@@ -1,0 +1,55 @@
+{
+  "name": "taro-scoped-styles",
+  "version": "0.1.0",
+  "description": "Taro 插件:让 Vue SFC scoped 样式在所有小程序平台生效",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "dev": "tsc -w",
+    "format": "prettier --write src/**/*.{ts,vue,js,json,scss,css}",
+    "test": "jest",
+    "test:watch": "jest --watch",
+    "prepublishOnly": "npm run build"
+  },
+  "keywords": [
+    "hyao",
+    "taro",
+    "vue",
+    "scoped",
+    "miniprogram",
+    "小程序"
+  ],
+  "files": [
+    "dist",
+    "README.md",
+    "CHANGELOG.md"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/dimension-space/taro-scoped-styles.git"
+  },
+  "bugs": {
+    "url": "https://github.com/dimension-space/taro-scoped-styles/issues"
+  },
+  "homepage": "https://github.com/dimension-space/taro-scoped-styles#readme",
+  "license": "MIT",
+  "peerDependencies": {
+    "@tarojs/service": "^3.0.0 || ^4.0.0",
+    "@vue/compiler-sfc": "^3.0.0",
+    "postcss": "^8.0.0"
+  },
+  "dependencies": {
+    "postcss-selector-parser": "^6.0.13"
+  },
+  "devDependencies": {
+    "@types/jest": "^29.5.0",
+    "@types/node": "^18.0.0",
+    "@vue/compiler-sfc": "^3.3.0",
+    "jest": "^29.5.0",
+    "postcss": "^8.4.0",
+    "ts-jest": "^29.1.0",
+    "typescript": "^5.0.0",
+    "prettier": "^3.8.4"
+  }
+}
